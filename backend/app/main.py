@@ -6,7 +6,7 @@ from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, Histogram, generate_latest
 from pydantic import BaseModel, Field
-from . import agents, bms as bmsmod, ingestion, llm, security, util
+from . import agents, bms as bmsmod, ingestion, llm, security, store, util
 from .config import S
 
 for d in (S.pages_dir, S.audio_dir, S.photos_dir, S.uploads_dir): d.mkdir(parents=True, exist_ok=True)
@@ -56,12 +56,14 @@ def login(b: Login):
     return {"token": security.make_token(b.username, role), "role": role}
 
 @app.post("/api/ask", dependencies=[Depends(security.rate_limit)])
-async def ask(a: Ask, _=Depends(field)):
+async def ask(a: Ask, user=Depends(field)):
     t = time.time()
     try: s = await GRAPH.ainvoke(_init(a))
     except RuntimeError as e: raise HTTPException(502, str(e))
     ms = int((time.time() - t) * 1000); LAT.observe(ms / 1000)
-    return _out(s, ms)
+    out = _out(s, ms)
+    store.log_audit(user.get('sub', '?'), 'ask', out['provider'], ms, out['confidence'])
+    return out
 
 @app.post("/api/ask/stream", dependencies=[Depends(security.rate_limit)])
 async def ask_stream(a: Ask, _=Depends(field)):
@@ -108,3 +110,21 @@ async def ingest_photo(f: UploadFile = File(...), _=Depends(lead)):
 async def ingest_audio(f: UploadFile = File(...), _=Depends(lead)):
     p, _s = await _save(f, S.audio_dir, {".wav", ".mp3", ".m4a"})
     return await asyncio.to_thread(ingestion.ingest_audio, str(p))
+
+class Feedback(BaseModel):
+    rating: int = Field(ge=-1, le=1)
+    query: str = Field(max_length=6000)
+    answer: str = Field(max_length=12000)
+    provider: str = ""
+    note: str = Field("", max_length=500)
+
+@app.post("/api/feedback", dependencies=[Depends(security.rate_limit)])
+def feedback(b: Feedback, user=Depends(field)):
+    store.add_feedback(user.get("sub", "?"), b.rating, b.query, b.answer, b.provider, b.note)
+    return {"ok": True}
+
+@app.get("/api/stats")
+def stats(_=Depends(lead)): return store.stats()
+
+@app.get("/api/feedback/export")
+def feedback_export(_=Depends(lead)): return store.export_feedback()   # rating pairs for later fine-tuning or eval

@@ -8,6 +8,10 @@
 
 The site works with the Functions alone. Tick "Search my ingested manuals" once the backend is connected.
 
+## Add-ons in this version
+Voice input, read-aloud, sunlight mode, work-order download and print, Grad-CAM and citation display, helpful / not helpful feedback, SEO tags, `llms.txt`, Cloudflare Workers AI as a free extra provider (add a Workers AI binding named `AI` under Pages Settings, Bindings), feedback and audit database with `/api/stats`, an MCP server (`backend/mcp_server.py`), a synthetic demo manual generator, repo hygiene files, and Dependabot.
+Project description, topics and resume bullets are in `docs/PROJECT.md`.
+
 ## Step A: keys (free where noted)
 Gemini (free): aistudio.google.com/apikey. Groq (free): console.groq.com/keys. Anthropic: console.anthropic.com (paid credits). One key is enough. Free-tier limits change.
 
@@ -33,7 +37,8 @@ Hugging Face Space: new Space, SDK Docker, push the contents of `backend/` (its 
 Local: `cd backend && docker compose up --build` (set `INSTALL_ML: "1"` for CNN and Whisper).
 Ingest: `curl -H "Authorization: Bearer $TOKEN" -F f=@manual.pdf $URL/ingest/pdf` (get `$TOKEN` from `/auth/login`).
 CNN: `python scripts/train_cnn.py ./dataset 5` (folders named as in `app/vision.py`), then place `hvac_cnn.pt` in `DATA_DIR`.
-Benchmark: `python -m eval.run_benchmark` after editing `eval/dataset.jsonl`.
+Demo corpus: `pip install pymupdf pillow && python scripts/generate_synthetic_corpus.py`, then `python -m app.cli pdf synthetic/synthetic_manual.pdf` and `python -m eval.run_benchmark`. Pages 76 and 112 only hold their numbers inside images, so expect low visual-only recall until you upgrade to SigLIP or ColPali embeddings. That gap is what the benchmark is meant to show.
+MCP: add `{"mcpServers":{"fieldnote":{"command":"python","args":["mcp_server.py"],"cwd":"/path/to/backend"}}}` to your MCP client config.
 
 ## Known limits
 CLIP ViT-B/32 cannot read dense charts; retrieval relies on page text plus the VLM reading the retrieved page image. Upgrade path: SigLIP or ColPali embeddings. Numeric audit checks numbers against text evidence only. Severity is 1 minus P(nominal). Backend model code is not run in CI; only pure logic is tested. Page images are served from `/media/pages`, so do not expose confidential manuals publicly.

@@ -7,7 +7,8 @@ Begin any repair guidance with lockout-tagout (OSHA 1910.147, NFPA 70E) and refr
 Keep the answer under 250 words.`;
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-const KEY = { gemini: 'GEMINI_API_KEY', groq: 'GROQ_API_KEY', anthropic: 'ANTHROPIC_API_KEY' };
+// Order = auto-routing order: free providers first. 'cloudflare' needs a Workers AI binding named AI.
+const KEY = { gemini: 'GEMINI_API_KEY', groq: 'GROQ_API_KEY', cloudflare: 'AI', anthropic: 'ANTHROPIC_API_KEY' };
 const parseImage = (d) => { const m = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(d || ''); return m ? { mime: m[1], data: m[2] } : null; };
 const sig = () => AbortSignal.timeout(25000);
 
@@ -37,6 +38,14 @@ const PROVIDERS = {
       { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${env.GROQ_API_KEY}` },
         body: JSON.stringify({ model, temperature: 0.2, max_tokens: 900, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content }] }) },
       (j) => j.choices?.[0]?.message?.content, 'groq');
+    return { text, model };
+  },
+  async cloudflare(env, q, img) {
+    if (img) throw new Error('cloudflare: no vision');
+    const model = env.CF_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+    const j = await env.AI.run(model, { messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: q }], max_tokens: 900 });
+    const text = j?.response || j?.result?.response;
+    if (!text) throw new Error('cloudflare empty response');
     return { text, model };
   },
   async anthropic(env, q, img) {

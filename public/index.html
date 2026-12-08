@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FieldNote AI — Multimodal Diagnostic Intelligence for HVAC</title>
+<meta name="description" content="FieldNote AI is an offline-capable multimodal diagnostic copilot for commercial HVAC: late-fusion RAG over manuals, job-site photos, support calls and BMS logs, with a defect CNN, LangGraph agents and Gemini, Groq and Claude routing.">
+<meta name="keywords" content="HVAC diagnostics, multimodal AI, RAG, retrieval augmented generation, LangGraph, computer vision, Grad-CAM, FastAPI, Qdrant, field service AI, predictive maintenance, offline PWA, MCP">
+<meta property="og:type" content="website"><meta property="og:title" content="FieldNote AI — Multimodal Diagnostic Intelligence for HVAC"><meta property="og:description" content="Cited answers from manuals, photos, calls and sensor logs, even offline."><meta property="og:image" content="https://fieldnote-ai.pages.dev/og.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FieldNote AI","applicationCategory":"BusinessApplication","operatingSystem":"Web","author":{"@type":"Person","name":"Nikhil Chary Sriramoju","url":"https://github.com/Nikhil-creat"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <meta name="claude:search" content="Landing page for FieldNote AI, an offline-capable multimodal diagnostic platform for HVAC engineers. Black liquid-metal design with a looping video hero, benefits, a LangGraph agent pipeline with a live simulated diagnosis console, benchmark table, FAQs, roles and pricing. Resembles an AI infrastructure startup site.">
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#000000"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cg transform='rotate(-30 12 12)'%3E%3Ccircle cx='7.3' cy='3.2' r='1.45'/%3E%3Crect x='5.5' y='4.7' width='3.6' height='14.6' rx='1.8'/%3E%3Crect x='14.9' y='4.7' width='3.6' height='14.6' rx='1.8'/%3E%3Ccircle cx='16.7' cy='20.8' r='1.45'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900&family=Instrument+Serif:ital@1&display=swap">
@@ -103,6 +107,9 @@ footer.foot b{display:block;color:#fff;font-weight:500;margin-bottom:12px}
 footer.foot a{display:block;margin-bottom:8px}footer.foot a:hover{color:#fff}
 .me{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}.me p{color:#9a9a9a;font-size:14px;line-height:1.55;max-width:560px;margin-top:6px}.me .hero-actions{margin:0}
 .legal{max-width:1180px;margin:0 auto;padding:0 var(--hx) 40px;font-size:12px;color:#6a6a6a}
+body.sun .sub,body.sun .lede,body.sun .card p,body.sun .note,body.sun details p,body.sun th,body.sun td{color:#fff!important}
+body.sun .hero-photo{opacity:.2}body.sun .card,body.sun .panel{background:#000;border-color:#fff}
+.acts{display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.acts .btn{height:34px;padding:0 12px;font-size:13px}
 /* motion */
 .appear{animation-duration:1.05s;animation-fill-mode:both;animation-timing-function:cubic-bezier(.16,1,.3,1);animation-delay:var(--d,.08s)}
 .appear--scale{animation-name:in-scale}.appear--soft{animation-name:in-soft}.appear--mask{animation-name:in-mask}.appear--pop{animation-name:in-pop}.appear--btn{animation-name:in-btn}.appear--side{animation-name:in-side}.appear--stat{animation-name:in-stat}
@@ -188,12 +195,14 @@ nav a{width:100%;height:56px;font-size:19px;border-radius:10px;justify-content:c
 <div class="panel"><h3>Diagnostic console</h3>
 <select id="scn"><option value="0">Rooftop unit, high head pressure alarm</option><option value="1">Photo: swollen capacitor on condenser fan</option><option value="2">BMS log: low superheat, icing suction line</option></select>
 <textarea id="q">Carrier 10-ton RTU, R-410A, trips on high pressure after 12 minutes. What is the cutout threshold and likely cause?</textarea>
+<div class="acts" style="display:flex;margin:0 0 10px"><button class="btn btn-ghost" id="mic" type="button">Voice input</button><button class="btn btn-ghost" id="sun" type="button">Sunlight mode</button></div>
 <select id="prov"><option value="auto">Auto (free providers first)</option></select>
 <label class="note" style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="kb"> Search my ingested manuals, photos and calls (needs the backend)</label>
 <p class="note" style="margin:0 0 4px">Job-site photo (optional)</p><input type="file" id="img" accept="image/*" style="margin-bottom:10px;color:#9a9a9a;font-size:13px;width:100%">
 <p class="note" style="margin:0 0 4px">BMS CSV: suction_psig, suction_temp_f, discharge_psig, liquid_temp_f (optional)</p><input type="file" id="csv" accept=".csv,text/csv" style="margin-bottom:12px;color:#9a9a9a;font-size:13px;width:100%">
 <button class="btn btn-solid" id="run" style="height:42px">Run diagnosis</button>
 <div class="result" id="res"></div>
+<div class="acts" id="acts"><button class="btn btn-ghost" id="speak" type="button">Read aloud</button><button class="btn btn-ghost" id="dl" type="button">Download work order</button><button class="btn btn-ghost" id="prt" type="button">Print</button><button class="btn btn-ghost" id="good" type="button">Helpful</button><button class="btn btn-ghost" id="bad" type="button">Not helpful</button><span class="note" id="thx" style="margin:0"></span></div><div id="ev" style="margin-top:10px"></div>
 <p class="note">Live: routed through /api/diagnose with automatic provider fallback. API keys stay on the server. Always verify numbers against the OEM manual.</p></div>
 <div class="panel"><h3>Agent execution trace</h3>
 <ul class="trace" id="tr">
@@ -282,10 +291,28 @@ if(!navigator.onLine){queue({query:full,provider:prov.value,image:img});throw ne
 if($('kb').checked)return post('/api/rag/ask',{query:text,provider:prov.value,image:img,bms_rows:csv?parseCsv(csv):null});
 return post('/api/diagnose',{query:full,provider:prov.value,image:img});
 });
-}).then(function(j){finish();show(j.answer+(j.citations&&j.citations.length?'\n\nSources: '+j.citations.join(' · '):'')+(j.unverified&&j.unverified.length?'\nUnverified numbers: '+j.unverified.join(', '):'')+'\n\n['+j.provider+(j.model?' · '+j.model:'')+' · '+j.ms+' ms'+(j.confidence!=null?' · confidence '+j.confidence:'')+']')})
+}).then(function(j){finish();LAST=j;after(j);show(j.answer+(j.citations&&j.citations.length?'\n\nSources: '+j.citations.join(' · '):'')+(j.unverified&&j.unverified.length?'\nUnverified numbers: '+j.unverified.join(', '):'')+'\n\n['+j.provider+(j.model?' · '+j.model:'')+' · '+j.ms+' ms'+(j.confidence!=null?' · confidence '+j.confidence:'')+']')})
 .catch(function(e){steps(false);show('Error: '+e.message)})
 .then(function(){busy=false;run.textContent='Run diagnosis'});
 });
+var LAST=null,acts=$('acts'),ev=$('ev');
+function after(j){acts.style.display='flex';$('thx').textContent='';ev.textContent='';
+if(j.cnn){var p=document.createElement('p');p.className='note';p.textContent='CNN: '+j.cnn.defect_class+' · confidence '+j.cnn.confidence+' · severity '+j.cnn.severity;ev.appendChild(p);
+if(j.cnn.heatmap_png_b64){var im=document.createElement('img');im.src='data:image/png;base64,'+j.cnn.heatmap_png_b64;im.alt='Grad-CAM heatmap';im.style.cssText='max-width:100%;border-radius:8px;margin:8px 0';ev.appendChild(im)}}
+(j.evidence||[]).forEach(function(e){var s=document.createElement('span');s.className='chip';s.textContent=e.cite;ev.appendChild(s)})}
+$('speak').addEventListener('click',function(){if('speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(res.textContent))}});
+$('dl').addEventListener('click',function(){if(!LAST)return;
+var wo=LAST.workorder||{created:new Date().toISOString(),query:q.value,summary:LAST.answer,provider:LAST.provider,checklist:['Lockout-tagout applied and verified','Capacitors discharged','Refrigerant recovered per EPA 608','Readings recorded before and after repair']};
+var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(wo,null,2)],{type:'application/json'}));a.download='fieldnote-work-order.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1500)});
+$('prt').addEventListener('click',function(){var w=window.open('','_blank');if(!w)return;w.document.title='FieldNote work order';var pre=w.document.createElement('pre');pre.style.cssText='font:14px/1.5 sans-serif;white-space:pre-wrap;padding:24px';pre.textContent=res.textContent;w.document.body.appendChild(pre);w.print()});
+function fb(r){if(!LAST)return;post('/api/rag/feedback',{rating:r,query:q.value,answer:LAST.answer,provider:LAST.provider||''}).then(function(){$('thx').textContent='Thanks for the feedback'}).catch(function(){$('thx').textContent='Feedback needs the backend connected'})}
+$('good').addEventListener('click',function(){fb(1)});$('bad').addEventListener('click',function(){fb(-1)});
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$('mic');
+if(!SR){mic.disabled=true;mic.textContent='Voice unsupported'}else{var rec=new SR();rec.lang='en-US';rec.interimResults=false;
+rec.onresult=function(e){q.value=(q.value+' '+e.results[0][0].transcript).trim()};rec.onend=function(){mic.textContent='Voice input'};
+mic.addEventListener('click',function(){mic.textContent='Listening…';try{rec.start()}catch(x){}})}
+try{if(localStorage.getItem('fn-sun')==='1')document.body.classList.add('sun')}catch(e){}
+$('sun').addEventListener('click',function(){var on=document.body.classList.toggle('sun');try{localStorage.setItem('fn-sun',on?'1':'0')}catch(e){}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
 })();
 </script>

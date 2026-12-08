@@ -1,5 +1,5 @@
 // Proxies /api/rag/<path> to your FastAPI backend (BACKEND_URL). The service key stays on the server.
-const ALLOWED = new Set(['ask', 'bms']);
+const ALLOWED = new Set(['ask', 'bms', 'feedback']);
 const json = (o, s) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
 export async function onRequestPost({ request, env, params }) {
   if (!env.BACKEND_URL) return json({ error: 'Knowledge base not configured (BACKEND_URL missing)' }, 503);

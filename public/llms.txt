@@ -1,0 +1,3 @@
+# FieldNote AI
+> Offline-capable multimodal diagnostic copilot for commercial HVAC field engineers. It answers from equipment manuals, job-site photos, support-call audio and BMS telemetry, cites the exact page, photo or timestamp, and injects lockout-tagout safety steps.
+Built by Nikhil Chary Sriramoju. Source: https://github.com/Nikhil-creat/fieldnote-ai

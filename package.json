@@ -1,1 +1,1 @@
-{"name":"fieldnote-ai","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"wrangler pages dev public","test":"node --test tests/bms.test.mjs","deploy":"wrangler pages deploy public --project-name fieldnote-ai"},"devDependencies":{"wrangler":"^4"}}
+{"name":"fieldnote-ai","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"wrangler pages dev public","test":"node --test tests/bms.test.mjs tests/diagnose.test.mjs","deploy":"wrangler pages deploy public --project-name fieldnote-ai"},"devDependencies":{"wrangler":"^4"}}
