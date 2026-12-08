@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Admin — FieldNote AI</title><link rel="icon" href="/icon.svg"><style>*{box-sizing:border-box;margin:0;padding:0}html,body{background:#000!important;color:#fff;font-family:Inter,system-ui,sans-serif}body{padding:max(24px,env(safe-area-inset-top)) 20px 60px;max-width:860px;margin:0 auto;line-height:1.55}a{color:#9a9a9a}h1{font-weight:500;letter-spacing:-.04em;font-size:clamp(28px,5vw,44px);margin:28px 0 8px}p,.note{color:#9a9a9a;font-size:14px}.card{border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:18px;margin-top:14px;background:rgba(255,255,255,.04)}.bar{height:10px;border-radius:5px;background:#222;margin:6px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#7d7d7d,#fff)}input,button{font:14px Inter,sans-serif;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:#0b0b0b;color:#fff;padding:10px 12px;width:100%;margin:6px 0}button{cursor:pointer;background:#fff;color:#111;font-weight:500}pre{white-space:pre-wrap;font-size:12.5px;color:#d8d8d8;margin-top:10px}</style></head><body>
+<a href="/">← FieldNote.ai</a><h1>Admin console</h1><p>Connects straight to your FastAPI backend. Your token stays in this tab only. The backend's CORS_ORIGINS must include this site.</p>
+<div class="card"><input id="url" placeholder="Backend URL, e.g. https://you-fieldnote.hf.space"><input id="u" placeholder="Username" autocomplete="username"><input id="p" type="password" placeholder="Password" autocomplete="current-password"><button id="login">Sign in</button><p id="who" class="note"></p></div>
+<div class="card" id="tools" style="display:none"><button id="stats">Usage stats</button><button id="fb">Download feedback export</button><button id="health">Backend health</button>
+<p class="note" style="margin-top:10px">Ingest a file (needs lead_engineer or admin)</p><input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.wav,.mp3,.m4a"><button id="up">Upload and index</button><pre id="log"></pre></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},tok=sessionStorage.getItem('fn-tok')||'',base=sessionStorage.getItem('fn-url')||'';
+if(base)$('url').value=base;if(tok){$('tools').style.display='block';$('who').textContent='Signed in (session)'}
+function log(t){$('log').textContent=typeof t==='string'?t:JSON.stringify(t,null,2)}
+function api(path,opt){opt=opt||{};opt.headers=Object.assign({},opt.headers,tok?{authorization:'Bearer '+tok}:{});
+return fetch(base.replace(/\/$/,'')+path,opt).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.detail||('HTTP '+r.status));return j})})}
+$('login').addEventListener('click',function(){base=$('url').value.trim();if(!/^https?:\/\//.test(base)){$('who').textContent='Enter a full backend URL';return}
+api('/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:$('u').value,password:$('p').value})})
+.then(function(j){tok=j.token;sessionStorage.setItem('fn-tok',tok);sessionStorage.setItem('fn-url',base);$('p').value='';$('who').textContent='Signed in as '+j.role;$('tools').style.display='block'})
+.catch(function(e){$('who').textContent='Sign-in failed: '+e.message})});
+$('stats').addEventListener('click',function(){api('/api/stats').then(log).catch(function(e){log(e.message)})});
+$('health').addEventListener('click',function(){api('/health').then(log).catch(function(e){log(e.message)})});
+$('fb').addEventListener('click',function(){api('/api/feedback/export').then(function(j){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}));a.download='fieldnote-feedback.json';a.click();log('Exported '+j.length+' rows')}).catch(function(e){log(e.message)})});
+$('up').addEventListener('click',function(){var f=$('file').files[0];if(!f){log('Choose a file first');return}
+var ext=f.name.split('.').pop().toLowerCase(),route=ext==='pdf'?'pdf':(['wav','mp3','m4a'].indexOf(ext)>=0?'audio':'photo');
+var fd=new FormData();fd.append('f',f);log('Uploading and indexing… large PDFs can take minutes');
+api('/ingest/'+route,{method:'POST',body:fd}).then(log).catch(function(e){log(e.message)})});
+})();
+</script></body></html>

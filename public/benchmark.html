@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Benchmark — FieldNote AI</title><link rel="icon" href="/icon.svg"><style>*{box-sizing:border-box;margin:0;padding:0}html,body{background:#000!important;color:#fff;font-family:Inter,system-ui,sans-serif}body{padding:max(24px,env(safe-area-inset-top)) 20px 60px;max-width:860px;margin:0 auto;line-height:1.55}a{color:#9a9a9a}h1{font-weight:500;letter-spacing:-.04em;font-size:clamp(28px,5vw,44px);margin:28px 0 8px}p,.note{color:#9a9a9a;font-size:14px}.card{border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:18px;margin-top:14px;background:rgba(255,255,255,.04)}.bar{height:10px;border-radius:5px;background:#222;margin:6px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#7d7d7d,#fff)}input,button{font:14px Inter,sans-serif;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:#0b0b0b;color:#fff;padding:10px 12px;width:100%;margin:6px 0}button{cursor:pointer;background:#fff;color:#111;font-weight:500}pre{white-space:pre-wrap;font-size:12.5px;color:#d8d8d8;margin-top:10px}</style></head><body>
+<a href="/">← FieldNote.ai</a><h1>Ship-gate benchmark</h1><p>Late-fusion retrieval versus a caption-only baseline. Numbers come from <code>python -m eval.run_benchmark</code> and are never filled in by hand.</p>
+<div id="out"><div class="card">Loading…</div></div>
+<script>
+(function(){
+var out=document.getElementById('out');
+function pct(v){return v==null?'n/a':Math.round(v*100)+'%'}
+function bar(label,v){var d=document.createElement('div');var t=document.createElement('div');t.textContent=label+': '+pct(v);var b=document.createElement('div');b.className='bar';var i=document.createElement('i');i.style.width=(v==null?0:Math.round(v*100))+'%';b.appendChild(i);d.appendChild(t);d.appendChild(b);return d}
+function card(title,m){var c=document.createElement('div');c.className='card';var h=document.createElement('b');h.textContent=title;c.appendChild(h);
+if(!m){var n=document.createElement('p');n.textContent='Not measured yet.';c.appendChild(n);return c}
+c.appendChild(bar('Recall@5 all questions',m.recall_all));c.appendChild(bar('Recall@5 visual-only questions',m.recall_visual));
+var l=document.createElement('p');l.textContent='Latency p50 / p95 / p99: '+m.p50+' / '+m.p95+' / '+m.p99+' ms';c.appendChild(l);return c}
+fetch('/benchmark.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+out.textContent='';var s=document.createElement('p');s.textContent=j.generated?('Generated '+j.generated+' · '+j.questions+' questions ('+j.visual_questions+' visual-only)'):'No benchmark has been run yet. Run it from the backend and commit public/benchmark.json.';out.appendChild(s);
+out.appendChild(card('FieldNote late fusion',j.fusion));out.appendChild(card('Caption-only baseline',j.caption));
+var g=document.createElement('p');g.style.marginTop='14px';g.textContent=j.fusion?('Latency gate (p95 under 6000 ms): '+(j.fusion.p95<6000?'pass':'fail')):'Latency gate: not measured';out.appendChild(g)
+}).catch(function(){out.textContent='Could not load benchmark.json'});
+})();
+</script></body></html>

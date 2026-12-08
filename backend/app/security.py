@@ -34,3 +34,9 @@ def rate_limit(request: Request):
     q = [t for t in _hits.get(ip, []) if now - t < 60]
     if len(q) >= S.rate_per_min: raise HTTPException(429, "Too many requests")
     q.append(now); _hits[ip] = q
+
+def metrics_auth(request: Request, cred: HTTPAuthorizationCredentials = Depends(bearer)):
+    if S.metrics_token and cred and hmac.compare_digest(cred.credentials, S.metrics_token): return {"sub": "prometheus", "role": "admin"}
+    u = current_user(request, cred)
+    if u.get("role") != "admin": raise HTTPException(403, "Insufficient role")
+    return u

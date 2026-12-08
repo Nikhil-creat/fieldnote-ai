@@ -26,7 +26,7 @@ def cite(e):
 
 def view(e):
     p = e["payload"]; d = {"cite": cite(e), "modality": p["modality"], "score": round(e["score"], 4)}
-    if p["modality"] == "page_image": d["image_url"] = f"/media/pages/{p['image_path']}"
+    if p["modality"] == "page_image": d.update(image_url=f"/media/pages/{p['image_path']}", regions=p.get("regions", []))
     if p["modality"] == "job_photo": d["image_url"] = f"/media/photos/{p['image_path']}"
     if p["modality"] == "support_audio": d.update(audio_url=f"/media/audio/{p['source']}", t0=p.get("t0"))
     return d

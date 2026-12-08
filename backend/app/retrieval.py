@@ -4,7 +4,7 @@ from qdrant_client import QdrantClient, models
 from .config import S
 from .fusion import rrf
 
-DIMS = {"text": 384, "image": 512}   # bge-small-en-v1.5 and CLIP ViT-B/32
+DIMS = {"text": 384, "image": 512, "caption": 384}   # bge-small-en-v1.5 and CLIP ViT-B/32
 
 @lru_cache
 def client():
@@ -79,3 +79,7 @@ def retrieve(query, image_bytes=None, k=20, final=5):
     cands = [by[i] for i, _ in rrf(ranks)[:max(final * 2, 10)]]
     if S.rerank: cands = _rerank(query, cands)
     return cands[:final]
+
+def retrieve_caption(query, final=5):
+    """Baseline for the ablation: search only VLM-written page captions (the 'captioning trap')."""
+    return search("caption", emb_text([query])[0], final, "page_caption")

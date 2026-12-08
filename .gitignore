@@ -2,3 +2,4 @@
 .env
 node_modules/
 .wrangler/
+ops/metrics_token

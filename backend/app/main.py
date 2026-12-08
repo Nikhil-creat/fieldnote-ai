@@ -6,7 +6,7 @@ from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, Histogram, generate_latest
 from pydantic import BaseModel, Field
-from . import agents, bms as bmsmod, ingestion, llm, security, store, util
+from . import agents, bms as bmsmod, ingestion, llm, schematic, security, store, telemetry, util
 from .config import S
 
 for d in (S.pages_dir, S.audio_dir, S.photos_dir, S.uploads_dir): d.mkdir(parents=True, exist_ok=True)
@@ -14,6 +14,7 @@ app = FastAPI(title="FieldNote AI", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=S.cors, allow_methods=["*"], allow_headers=["*"])
 for route, d in (("pages", S.pages_dir), ("audio", S.audio_dir), ("photos", S.photos_dir)):
     app.mount(f"/media/{route}", StaticFiles(directory=d), name=route)   # audio supports HTTP range requests
+telemetry.setup(app)
 GRAPH = agents.build()
 LAT = Histogram("fieldnote_ask_seconds", "End-to-end /api/ask latency")
 field = security.require("field_tech", "lead_engineer")
@@ -47,7 +48,7 @@ def _out(s, ms):
 def health(): return {"ok": True, "providers": llm.configured(), "cnn_weights": (S.data_dir / "hvac_cnn.pt").exists()}
 
 @app.get("/metrics")
-def metrics(_=Depends(security.require("admin"))): return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+def metrics(_=Depends(security.metrics_auth)): return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 @app.post("/auth/login", dependencies=[Depends(security.rate_limit)])
 def login(b: Login):
@@ -128,3 +129,10 @@ def stats(_=Depends(lead)): return store.stats()
 
 @app.get("/api/feedback/export")
 def feedback_export(_=Depends(lead)): return store.export_feedback()   # rating pairs for later fine-tuning or eval
+
+@app.post("/api/schematic", dependencies=[Depends(security.rate_limit)])
+async def schematic_route(f: UploadFile = File(...), _=Depends(field)):
+    """OCR a nameplate or wiring diagram photo and return labels and wire connections."""
+    data = await f.read()
+    if len(data) > 8_000_000: raise HTTPException(413, "Image too large")
+    return await asyncio.to_thread(schematic.extract, data)

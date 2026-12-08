@@ -12,3 +12,5 @@ numpy>=1.26
 langgraph>=0.2
 prometheus-client>=0.20
 mcp>=1.2
+opencv-python-headless
+rapidocr-onnxruntime

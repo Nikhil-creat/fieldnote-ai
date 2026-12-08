@@ -1,8 +1,18 @@
 services:
   backend:
-    build: { context: ., args: { INSTALL_ML: "0" } }   # set "1" to include torch + faster-whisper
+    build: { context: ., args: { INSTALL_ML: "0" } }   # "1" adds torch + faster-whisper
     env_file: .env
     environment: { DATA_DIR: /data }
     ports: ["7860:7860"]
     volumes: ["fieldnote-data:/data"]
+  prometheus:                       # docker compose --profile obs up
+    profiles: ["obs"]
+    image: prom/prometheus
+    volumes: ["./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./ops/metrics_token:/etc/prometheus/metrics_token:ro"]
+    ports: ["9090:9090"]
+  grafana:
+    profiles: ["obs"]
+    image: grafana/grafana
+    volumes: ["./ops/grafana/datasources.yml:/etc/grafana/provisioning/datasources/ds.yml:ro", "./ops/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/db.yml:ro", "./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro"]
+    ports: ["3000:3000"]
 volumes: { fieldnote-data: {} }

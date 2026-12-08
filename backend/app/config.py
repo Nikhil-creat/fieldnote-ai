@@ -17,6 +17,7 @@ class _S:
     photos_dir = data_dir / "photos"
     uploads_dir = data_dir / "uploads"
     jwt_secret = _e("JWT_SECRET") or secrets.token_hex(32)
+    metrics_token = _e("METRICS_TOKEN")           # lets Prometheus scrape /metrics
     service_key = _e("SERVICE_API_KEY")          # used by the Cloudflare proxy
     auth_disabled = _e("AUTH_DISABLED") == "1"   # local development only
     users = _users()

@@ -12,6 +12,11 @@ The site works with the Functions alone. Tick "Search my ingested manuals" once 
 Voice input, read-aloud, sunlight mode, work-order download and print, Grad-CAM and citation display, helpful / not helpful feedback, SEO tags, `llms.txt`, Cloudflare Workers AI as a free extra provider (add a Workers AI binding named `AI` under Pages Settings, Bindings), feedback and audit database with `/api/stats`, an MCP server (`backend/mcp_server.py`), a synthetic demo manual generator, repo hygiene files, and Dependabot.
 Project description, topics and resume bullets are in `docs/PROJECT.md`.
 
+## Round 3 additions
+Nameplate and wiring-diagram reader (`/api/schematic`, RapidOCR + OpenCV), chart-region detection at ingestion, caption-only baseline (`scripts/build_caption_index.py`) and a benchmark that writes `public/benchmark.json` for `/benchmark.html`, an admin console at `/admin.html` (login, stats, feedback export, file ingestion), Prometheus + Grafana (`docker compose --profile obs up`, see `ops/`), and optional OpenTelemetry (`requirements-obs.txt`, set `OTEL_EXPORTER_OTLP_ENDPOINT`).
+Benchmark flow: ingest PDFs, `python scripts/build_caption_index.py`, `python -m eval.run_benchmark`, commit `public/benchmark.json`, push.
+Admin console needs the backend URL in `CORS_ORIGINS`.
+
 ## Step A: keys (free where noted)
 Gemini (free): aistudio.google.com/apikey. Groq (free): console.groq.com/keys. Anthropic: console.anthropic.com (paid credits). One key is enough. Free-tier limits change.
 
