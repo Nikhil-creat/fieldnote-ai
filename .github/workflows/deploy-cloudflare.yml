@@ -1,0 +1,27 @@
+name: deploy-cloudflare
+# Optional. Use this OR the Cloudflare dashboard Git integration, not both.
+# Needs GitHub secrets CLOUDFLARE_API_TOKEN (permission: Cloudflare Pages Edit) and CLOUDFLARE_ACCOUNT_ID.
+# Runs on manual trigger, or on every push if you set the repository variable CF_DEPLOY to 1.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["public/**", "functions/**", "wrangler.toml"]
+jobs:
+  deploy:
+    if: ${{ vars.CF_DEPLOY == '1' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the Pages project if it does not exist
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create fieldnote-ai --production-branch=main
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy public --project-name=fieldnote-ai --branch=main

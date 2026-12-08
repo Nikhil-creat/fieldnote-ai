@@ -21,6 +21,9 @@ Admin console needs the backend URL in `CORS_ORIGINS`.
 Evidence viewer on the site (manual pages with highlighted chart regions, job photos, call audio that starts at the cited time) served through `/api/rag/media/*`, OCR of printed text inside page images so chart numbers become searchable (`OCR_PAGES=1`, default; use `OCR_PAGES=0` for the pure-vision benchmark), and an auto-deploy workflow for the backend (`deploy-backend.yml`).
 Backend auto-deploy: create a Hugging Face Space (Docker, blank), add a write token as GitHub secret `HF_TOKEN` and the Space name as GitHub variable `HF_SPACE` (Settings, Secrets and variables, Actions). Every push that changes `backend/` redeploys it.
 
+## Optional: deploy to Cloudflare from GitHub Actions
+`deploy-cloudflare.yml` deploys `public/` and `functions/` with Wrangler. Create an API token (Cloudflare dashboard, My Profile, API Tokens, template "Edit Cloudflare Workers" or a custom token with Cloudflare Pages: Edit) and add GitHub secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Run it from the Actions tab, or set variable `CF_DEPLOY=1` to deploy on every push. API keys for the AI providers still go in Cloudflare Pages, Settings, Variables and Secrets. Skip this if you connected the repo in the Cloudflare dashboard.
+
 ## Step A: keys (free where noted)
 Gemini (free): aistudio.google.com/apikey. Groq (free): console.groq.com/keys. Anthropic: console.anthropic.com (paid credits). One key is enough. Free-tier limits change.
 
