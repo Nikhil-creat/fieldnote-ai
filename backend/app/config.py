@@ -28,6 +28,7 @@ class _S:
     qdrant_url = _e("QDRANT_URL"); qdrant_key = _e("QDRANT_API_KEY")
     pdf_dpi = int(_e("PDF_DPI", "150"))
     rerank = _e("RERANK", "1") == "1"
+    ocr_pages = _e("OCR_PAGES", "1") == "1"      # index printed text found inside page images (set 0 for the pure-vision ablation)
     cnn_arch = _e("CNN_ARCH", "resnet18")
     whisper_model = _e("WHISPER_MODEL", "base.en")
     rate_per_min = int(_e("RATE_PER_MIN", "20"))

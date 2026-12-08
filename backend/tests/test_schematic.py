@@ -21,3 +21,10 @@ class R(unittest.TestCase):
         self.assertEqual(len(chart_regions(png.tobytes())), 1)
 
 if __name__ == "__main__": unittest.main()
+
+class O(unittest.TestCase):
+    def test_join_ocr_reading_order(self):
+        from app.schematic import join_ocr
+        box = lambda x, y: [[x, y], [x + 50, y], [x + 50, y + 10], [x, y + 10]]
+        res = [[box(200, 102), "psig", 0.9], [box(10, 100), "Cutout 610", 0.9], [box(10, 300), "Resets 420 psig", 0.9]]
+        self.assertEqual(join_ocr(res), "Cutout 610 psig Resets 420 psig")

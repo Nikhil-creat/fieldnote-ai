@@ -21,6 +21,13 @@ def ingest_pdf(path, source=None):
         except Exception:
             rg = []
         img_pl.append({"modality": "page_image", "source": src, "page": n, "image_path": fn, "regions": rg})
+        if S.ocr_pages:
+            try:
+                from .schematic import ocr_text
+                for j, ch in enumerate(chunks(ocr_text((S.pages_dir / fn).read_bytes()))):
+                    txt.append(ch); txt_pl.append({"modality": "manual_text", "source": src, "page": n, "chunk": 1000 + j, "text": ch, "ocr": True})
+            except Exception:
+                pass
         for j, ch in enumerate(chunks(page.get_text())):
             txt.append(ch); txt_pl.append({"modality": "manual_text", "source": src, "page": n, "chunk": j, "text": ch})
     retrieval.upsert("image", retrieval.emb_img(imgs), img_pl)

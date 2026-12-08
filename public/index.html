@@ -108,7 +108,7 @@ footer.foot a{display:block;margin-bottom:8px}footer.foot a:hover{color:#fff}
 .me{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}.me p{color:#9a9a9a;font-size:14px;line-height:1.55;max-width:560px;margin-top:6px}.me .hero-actions{margin:0}
 .legal{max-width:1180px;margin:0 auto;padding:0 var(--hx) 40px;font-size:12px;color:#6a6a6a}
 body.sun .sub,body.sun .lede,body.sun .card p,body.sun .note,body.sun details p,body.sun th,body.sun td{color:#fff!important}
-body.sun .hero-photo{opacity:.2}body.sun .card,body.sun .panel{background:#000;border-color:#fff}
+body.sun .hero-photo{opacity:.2}body.sun .card,body.sun .panel{background:#000;border-color:#fff}body.sun #ev img{filter:contrast(1.5) brightness(1.1)}
 .acts{display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.acts .btn{height:34px;padding:0 12px;font-size:13px}
 /* motion */
 .appear{animation-duration:1.05s;animation-fill-mode:both;animation-timing-function:cubic-bezier(.16,1,.3,1);animation-delay:var(--d,.08s)}
@@ -295,11 +295,17 @@ return post('/api/diagnose',{query:full,provider:prov.value,image:img});
 .catch(function(e){steps(false);show('Error: '+e.message)})
 .then(function(){busy=false;run.textContent='Run diagnosis'});
 });
+function mediaUrl(u){return u.replace(/^\/media\//,'/api/rag/media/')}
+function viewer(e){var w=document.createElement('div');w.style.cssText='position:relative;margin:10px 0;border:1px solid rgba(255,255,255,.16);border-radius:8px;overflow:hidden';
+var im=document.createElement('img');im.src=mediaUrl(e.image_url);im.alt=e.cite;im.loading='lazy';im.style.cssText='display:block;width:100%';w.appendChild(im);
+(e.regions||[]).forEach(function(r){var d=document.createElement('div');d.style.cssText='position:absolute;border:2px solid #7fd1ff;background:rgba(127,209,255,.12);top:'+r[0]*100+'%;left:'+r[1]*100+'%;height:'+(r[2]-r[0])*100+'%;width:'+(r[3]-r[1])*100+'%';w.appendChild(d)});
+var c=document.createElement('div');c.className='note';c.style.cssText='padding:6px 10px;margin:0';c.textContent=e.cite+((e.regions||[]).length?' · highlighted chart region':'');w.appendChild(c);return w}
+function player(e){var w=document.createElement('div');w.style.margin='10px 0';var c=document.createElement('div');c.className='note';c.textContent=e.cite;var a=document.createElement('audio');a.controls=true;a.preload='none';a.style.width='100%';a.src=mediaUrl(e.audio_url)+'#t='+Math.floor(e.t0||0);w.appendChild(c);w.appendChild(a);return w}
 var LAST=null,acts=$('acts'),ev=$('ev');
 function after(j){acts.style.display='flex';$('thx').textContent='';ev.textContent='';
 if(j.cnn){var p=document.createElement('p');p.className='note';p.textContent='CNN: '+j.cnn.defect_class+' · confidence '+j.cnn.confidence+' · severity '+j.cnn.severity;ev.appendChild(p);
 if(j.cnn.heatmap_png_b64){var im=document.createElement('img');im.src='data:image/png;base64,'+j.cnn.heatmap_png_b64;im.alt='Grad-CAM heatmap';im.style.cssText='max-width:100%;border-radius:8px;margin:8px 0';ev.appendChild(im)}}
-(j.evidence||[]).forEach(function(e){var s=document.createElement('span');s.className='chip';s.textContent=e.cite;ev.appendChild(s)})}
+(j.evidence||[]).forEach(function(e){var s=document.createElement('span');s.className='chip';s.textContent=e.cite;ev.appendChild(s);if(e.image_url)ev.appendChild(viewer(e));else if(e.audio_url)ev.appendChild(player(e))})}
 $('speak').addEventListener('click',function(){if('speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(res.textContent))}});
 $('dl').addEventListener('click',function(){if(!LAST)return;
 var wo=LAST.workorder||{created:new Date().toISOString(),query:q.value,summary:LAST.answer,provider:LAST.provider,checklist:['Lockout-tagout applied and verified','Capacitors discharged','Refrigerant recovered per EPA 608','Readings recorded before and after repair']};

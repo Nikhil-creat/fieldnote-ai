@@ -1,5 +1,6 @@
 """Nameplate and wiring-diagram reader: RapidOCR for labels, OpenCV Hough lines for wires, union-find for connectivity."""
 import math, re
+from functools import lru_cache
 
 def connect(labels, segments, tol=12):
     """labels [{"text","box":[x0,y0,x1,y1]}], segments [(x1,y1,x2,y2)] -> sorted label pairs joined by a wire path.
@@ -24,11 +25,26 @@ def connect(labels, segments, tol=12):
         pairs.update((ns[a], ns[b]) for a in range(len(ns)) for b in range(a + 1, len(ns)))
     return sorted(pairs)
 
+@lru_cache
+def _ocr():
+    from rapidocr_onnxruntime import RapidOCR
+    return RapidOCR()
+
+def join_ocr(res):
+    """Reading-order text from RapidOCR results [[box, text, score], ...]."""
+    items = [(min(p[1] for p in b), min(p[0] for p in b), t.strip()) for b, t, _s in (res or []) if t.strip()]
+    items.sort(key=lambda i: (round(i[0] / 12), i[1]))
+    return " ".join(t for _, _, t in items)
+
+def ocr_text(data: bytes):
+    import cv2, numpy as np
+    res, _ = _ocr()(cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR))
+    return join_ocr(res)
+
 def extract(data: bytes):
     import cv2, numpy as np
-    from rapidocr_onnxruntime import RapidOCR
     img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
-    res, _ = RapidOCR()(img)
+    res, _ = _ocr()(img)
     labels = []
     for box, text, _score in res or []:
         xs, ys = [p[0] for p in box], [p[1] for p in box]

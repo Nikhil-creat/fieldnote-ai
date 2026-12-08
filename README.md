@@ -17,6 +17,10 @@ Nameplate and wiring-diagram reader (`/api/schematic`, RapidOCR + OpenCV), chart
 Benchmark flow: ingest PDFs, `python scripts/build_caption_index.py`, `python -m eval.run_benchmark`, commit `public/benchmark.json`, push.
 Admin console needs the backend URL in `CORS_ORIGINS`.
 
+## Round 4 additions
+Evidence viewer on the site (manual pages with highlighted chart regions, job photos, call audio that starts at the cited time) served through `/api/rag/media/*`, OCR of printed text inside page images so chart numbers become searchable (`OCR_PAGES=1`, default; use `OCR_PAGES=0` for the pure-vision benchmark), and an auto-deploy workflow for the backend (`deploy-backend.yml`).
+Backend auto-deploy: create a Hugging Face Space (Docker, blank), add a write token as GitHub secret `HF_TOKEN` and the Space name as GitHub variable `HF_SPACE` (Settings, Secrets and variables, Actions). Every push that changes `backend/` redeploys it.
+
 ## Step A: keys (free where noted)
 Gemini (free): aistudio.google.com/apikey. Groq (free): console.groq.com/keys. Anthropic: console.anthropic.com (paid credits). One key is enough. Free-tier limits change.
 

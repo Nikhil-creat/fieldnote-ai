@@ -8,7 +8,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: for f in functions/api/*.js functions/api/rag/*.js public/sw.js; do node --check "$f"; done
-      - run: node --test tests/bms.test.mjs tests/diagnose.test.mjs
+      - run: node --test tests/bms.test.mjs tests/diagnose.test.mjs tests/proxy.test.mjs
   backend:
     runs-on: ubuntu-latest
     steps:

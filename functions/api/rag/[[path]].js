@@ -17,3 +17,20 @@ export async function onRequestPost({ request, env, params }) {
     return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') || 'application/json' } });
   } catch { return json({ error: 'Backend unreachable' }, 502); }
 }
+
+// GET /api/rag/media/<pages|photos|audio>/<file>  streams evidence images and call audio (range requests supported)
+export async function onRequestGet({ request, env, params }) {
+  if (!env.BACKEND_URL) return json({ error: 'Knowledge base not configured' }, 503);
+  const parts = [].concat(params.path || []);
+  if (parts.length !== 3 || parts[0] !== 'media' || !['pages', 'photos', 'audio'].includes(parts[1]) || !/^[\w.-]+$/.test(parts[2]) || parts[2].startsWith('.')) return json({ error: 'Not found' }, 404);
+  const headers = {};
+  const range = request.headers.get('range');
+  if (range) headers.range = range;
+  try {
+    const r = await fetch(`${env.BACKEND_URL.replace(/\/$/, '')}/media/${parts[1]}/${parts[2]}`, { headers, signal: AbortSignal.timeout(30000) });
+    const h = new Headers();
+    for (const k of ['content-type', 'content-length', 'content-range', 'accept-ranges']) { const v = r.headers.get(k); if (v) h.set(k, v); }
+    h.set('cache-control', 'private, max-age=300');
+    return new Response(r.body, { status: r.status, headers: h });
+  } catch { return json({ error: 'Backend unreachable' }, 502); }
+}

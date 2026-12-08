@@ -1,0 +1,21 @@
+name: deploy-backend
+# Pushes backend/ to your Hugging Face Space whenever it changes.
+# Needs repository variable HF_SPACE (like username/fieldnote-backend) and secret HF_TOKEN (write token).
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**"]
+jobs:
+  hf:
+    if: ${{ vars.HF_SPACE != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          cd backend
+          git init -q -b main && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "deploy ${GITHUB_SHA}"
+          git push --force "https://${HF_SPACE%%/*}:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main
