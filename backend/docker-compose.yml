@@ -1,0 +1,8 @@
+services:
+  backend:
+    build: { context: ., args: { INSTALL_ML: "0" } }   # set "1" to include torch + faster-whisper
+    env_file: .env
+    environment: { DATA_DIR: /data }
+    ports: ["7860:7860"]
+    volumes: ["fieldnote-data:/data"]
+volumes: { fieldnote-data: {} }

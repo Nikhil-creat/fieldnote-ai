@@ -1,0 +1,18 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: for f in functions/api/*.js functions/api/rag/*.js public/sw.js; do node --check "$f"; done
+      - run: node --test tests/bms.test.mjs
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: cd backend && python -m compileall -q app scripts eval && python -m unittest discover -s tests

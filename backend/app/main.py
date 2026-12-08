@@ -1,0 +1,110 @@
+import asyncio, json, re, time, uuid
+from pathlib import Path
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from prometheus_client import CONTENT_TYPE_LATEST, Histogram, generate_latest
+from pydantic import BaseModel, Field
+from . import agents, bms as bmsmod, ingestion, llm, security, util
+from .config import S
+
+for d in (S.pages_dir, S.audio_dir, S.photos_dir, S.uploads_dir): d.mkdir(parents=True, exist_ok=True)
+app = FastAPI(title="FieldNote AI", version="1.0.0")
+app.add_middleware(CORSMiddleware, allow_origins=S.cors, allow_methods=["*"], allow_headers=["*"])
+for route, d in (("pages", S.pages_dir), ("audio", S.audio_dir), ("photos", S.photos_dir)):
+    app.mount(f"/media/{route}", StaticFiles(directory=d), name=route)   # audio supports HTTP range requests
+GRAPH = agents.build()
+LAT = Histogram("fieldnote_ask_seconds", "End-to-end /api/ask latency")
+field = security.require("field_tech", "lead_engineer")
+lead = security.require("lead_engineer")
+
+class Ask(BaseModel):
+    query: str = Field(min_length=1, max_length=6000)
+    provider: str = "auto"
+    image: str | None = None
+    bms_rows: list[dict] | None = Field(default=None, max_length=5000)
+
+class Login(BaseModel):
+    username: str
+    password: str
+
+def _init(a):
+    img = None
+    if a.image:
+        if len(a.image) > 4_000_000: raise HTTPException(413, "Image too large")
+        img = util.parse_data_url(a.image)
+        if not img: raise HTTPException(400, "Unsupported image")
+    return {"query": a.query.strip(), "provider": a.provider, "image": img, "bms_rows": a.bms_rows, "trace": []}
+
+def _out(s, ms):
+    return {"answer": s.get("answer", ""), "provider": s.get("provider_used"), "model": s.get("model_used"), "ms": ms,
+            "confidence": s.get("confidence"), "citations": s.get("citations", []), "unverified": s.get("unverified", []),
+            "evidence": [agents.view(e) for e in s.get("evidence", [])], "cnn": s.get("cnn"), "bms": s.get("bms"),
+            "workorder": s.get("workorder"), "trace": s.get("trace", [])}
+
+@app.get("/health")
+def health(): return {"ok": True, "providers": llm.configured(), "cnn_weights": (S.data_dir / "hvac_cnn.pt").exists()}
+
+@app.get("/metrics")
+def metrics(_=Depends(security.require("admin"))): return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+@app.post("/auth/login", dependencies=[Depends(security.rate_limit)])
+def login(b: Login):
+    role = security.check_login(b.username, b.password)
+    if not role: raise HTTPException(401, "Bad credentials")
+    return {"token": security.make_token(b.username, role), "role": role}
+
+@app.post("/api/ask", dependencies=[Depends(security.rate_limit)])
+async def ask(a: Ask, _=Depends(field)):
+    t = time.time()
+    try: s = await GRAPH.ainvoke(_init(a))
+    except RuntimeError as e: raise HTTPException(502, str(e))
+    ms = int((time.time() - t) * 1000); LAT.observe(ms / 1000)
+    return _out(s, ms)
+
+@app.post("/api/ask/stream", dependencies=[Depends(security.rate_limit)])
+async def ask_stream(a: Ask, _=Depends(field)):
+    init = _init(a)
+    async def gen():
+        t, final = time.time(), dict(init)
+        try:
+            async for upd in GRAPH.astream(init, stream_mode="updates"):
+                for node, val in upd.items():
+                    final.update({k: v for k, v in val.items() if k != "trace"}); final["trace"] = final.get("trace", []) + val.get("trace", [])
+                    yield f"data: {json.dumps({'node': node, 'ms': int((time.time() - t) * 1000), 'trace': val.get('trace', [])})}\n\n"
+            yield f"data: {json.dumps({'done': True, 'result': _out(final, int((time.time() - t) * 1000))})}\n\n"
+        except Exception as e:
+            yield f"data: {json.dumps({'error': str(e)[:200]})}\n\n"
+    return StreamingResponse(gen(), media_type="text/event-stream")
+
+@app.post("/api/bms", dependencies=[Depends(security.rate_limit)])
+def bms_route(body: dict, _=Depends(field)):
+    rows = body.get("rows")
+    if not isinstance(rows, list) or not 0 < len(rows) <= 5000: raise HTTPException(400, "rows must be 1-5000 items")
+    return bmsmod.analyze(rows)
+
+async def _save(f: UploadFile, d: Path, exts):
+    stem = re.sub(r"[^\w.-]", "_", Path(f.filename or "file").stem)[:40]
+    ext = Path(f.filename or "").suffix.lower()
+    if ext not in exts: raise HTTPException(400, f"Allowed types: {', '.join(sorted(exts))}")
+    data = await f.read()
+    if len(data) > 60_000_000: raise HTTPException(413, "File too large")
+    p = d / f"{stem}{ext}" if d != S.uploads_dir else d / f"{uuid.uuid4().hex[:6]}_{stem}{ext}"
+    p.write_bytes(data)
+    return p, stem
+
+@app.post("/ingest/pdf")
+async def ingest_pdf(f: UploadFile = File(...), _=Depends(lead)):
+    p, stem = await _save(f, S.uploads_dir, {".pdf"})
+    return await asyncio.to_thread(ingestion.ingest_pdf, str(p), stem)
+
+@app.post("/ingest/photo")
+async def ingest_photo(f: UploadFile = File(...), _=Depends(lead)):
+    p, _s = await _save(f, S.photos_dir, {".jpg", ".jpeg", ".png", ".webp"})
+    return await asyncio.to_thread(ingestion.ingest_photo, str(p))
+
+@app.post("/ingest/audio")
+async def ingest_audio(f: UploadFile = File(...), _=Depends(lead)):
+    p, _s = await _save(f, S.audio_dir, {".wav", ".mp3", ".m4a"})
+    return await asyncio.to_thread(ingestion.ingest_audio, str(p))
