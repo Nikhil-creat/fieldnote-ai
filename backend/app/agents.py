@@ -6,13 +6,14 @@ from . import bms as bmsmod, llm, retrieval, vision
 from .config import S
 from .util import fmt_ts
 
+LANGS = {"en": "English", "te": "Telugu", "hi": "Hindi", "es": "Spanish"}
 BRANDS = ["Carrier", "Trane", "Lennox", "York", "Daikin", "Rheem", "Goodman", "Mitsubishi", "Bard", "AAON"]
 SAFETY = ("SAFETY FIRST: de-energize and apply lockout-tagout (OSHA 1910.147, NFPA 70E) before opening any panel. "
           "Discharge capacitors, verify zero voltage with a meter, and recover refrigerant per EPA 608 before opening the circuit.")
 NUM = re.compile(r"(\d+(?:\.\d+)?)\s?(?:psig|psi|°\s?F|degF|F\b|VAC|V\b|µF|uF|ohms?|Ω|A\b|amps?)", re.I)
 
 class State(TypedDict, total=False):
-    query: str; provider: str; image: tuple; bms_rows: list
+    query: str; provider: str; language: str; image: tuple; bms_rows: list
     meta: dict; cnn: dict; bms: dict; evidence: list; search_query: str
     answer: str; confidence: float; unverified: list; retries: int; retry: bool
     provider_used: str; model_used: str; citations: list; workorder: dict
@@ -74,7 +75,9 @@ async def ground_agent(s):
               "\n\nCite sources exactly as written. End with a final line: CONFIDENCE: <0.00-1.00>.")
     imgs = [_page_img(e["payload"]["image_path"]) for e in ev if e["payload"]["modality"] == "page_image"][:2]
     if s.get("image"): imgs.insert(0, (s["image"][0], s["image"][1]))
-    out = await llm.complete(prompt, imgs, s.get("provider", "auto"))
+    lang = LANGS.get(s.get("language", "en"), "English")
+    system = llm.SYSTEM if lang == "English" else f"{llm.SYSTEM}\nWrite the answer in {lang}. Keep units, part names and numbers in standard Latin notation."
+    out = await llm.complete(prompt, imgs, s.get("provider", "auto"), system)
     m = re.search(r"CONFIDENCE:\s*([01](?:\.\d+)?)", out["text"], re.I)
     text = re.sub(r"\n?CONFIDENCE:.*$", "", out["text"], flags=re.I | re.M).strip()
     return {"answer": text, "confidence": float(m.group(1)) if m else 0.5, "provider_used": out["provider"],

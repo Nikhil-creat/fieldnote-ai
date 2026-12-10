@@ -23,6 +23,7 @@ lead = security.require("lead_engineer")
 class Ask(BaseModel):
     query: str = Field(min_length=1, max_length=6000)
     provider: str = "auto"
+    language: str = "en"
     image: str | None = None
     bms_rows: list[dict] | None = Field(default=None, max_length=5000)
 
@@ -36,7 +37,7 @@ def _init(a):
         if len(a.image) > 4_000_000: raise HTTPException(413, "Image too large")
         img = util.parse_data_url(a.image)
         if not img: raise HTTPException(400, "Unsupported image")
-    return {"query": a.query.strip(), "provider": a.provider, "image": img, "bms_rows": a.bms_rows, "trace": []}
+    return {"query": a.query.strip(), "provider": a.provider, "language": a.language, "image": img, "bms_rows": a.bms_rows, "trace": []}
 
 def _out(s, ms):
     return {"answer": s.get("answer", ""), "provider": s.get("provider_used"), "model": s.get("model_used"), "ms": ms,

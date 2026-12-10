@@ -6,10 +6,10 @@
 <title>FieldNote AI — Multimodal Diagnostic Intelligence for HVAC</title>
 <meta name="description" content="FieldNote AI is an offline-capable multimodal diagnostic copilot for commercial HVAC: late-fusion RAG over manuals, job-site photos, support calls and BMS logs, with a defect CNN, LangGraph agents and Gemini, Groq and Claude routing.">
 <meta name="keywords" content="HVAC diagnostics, multimodal AI, RAG, retrieval augmented generation, LangGraph, computer vision, Grad-CAM, FastAPI, Qdrant, field service AI, predictive maintenance, offline PWA, MCP">
-<meta property="og:type" content="website"><meta property="og:title" content="FieldNote AI — Multimodal Diagnostic Intelligence for HVAC"><meta property="og:description" content="Cited answers from manuals, photos, calls and sensor logs, even offline."><meta property="og:image" content="https://fieldnote-ai.pages.dev/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:title" content="FieldNote AI — Multimodal Diagnostic Intelligence for HVAC"><meta property="og:description" content="Cited answers from manuals, photos, calls and sensor logs, even offline."><meta property="og:image" content="https://fieldnote-ai-9lx.pages.dev/og.png"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FieldNote AI","applicationCategory":"BusinessApplication","operatingSystem":"Web","author":{"@type":"Person","name":"Nikhil Chary Sriramoju","url":"https://github.com/Nikhil-creat"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <meta name="claude:search" content="Landing page for FieldNote AI, an offline-capable multimodal diagnostic platform for HVAC engineers. Black liquid-metal design with a looping video hero, benefits, a LangGraph agent pipeline with a live simulated diagnosis console, benchmark table, FAQs, roles and pricing. Resembles an AI infrastructure startup site.">
-<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#000000"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cg transform='rotate(-30 12 12)'%3E%3Ccircle cx='7.3' cy='3.2' r='1.45'/%3E%3Crect x='5.5' y='4.7' width='3.6' height='14.6' rx='1.8'/%3E%3Crect x='14.9' y='4.7' width='3.6' height='14.6' rx='1.8'/%3E%3Ccircle cx='16.7' cy='20.8' r='1.45'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="canonical" href="https://fieldnote-ai-9lx.pages.dev/"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#000000"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cg transform='rotate(-30 12 12)'%3E%3Ccircle cx='7.3' cy='3.2' r='1.45'/%3E%3Crect x='5.5' y='4.7' width='3.6' height='14.6' rx='1.8'/%3E%3Crect x='14.9' y='4.7' width='3.6' height='14.6' rx='1.8'/%3E%3Ccircle cx='16.7' cy='20.8' r='1.45'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900&family=Instrument+Serif:ital@1&display=swap">
 <style>
 html,body{background:#000000!important;color:#ffffff}
@@ -195,14 +195,16 @@ nav a{width:100%;height:56px;font-size:19px;border-radius:10px;justify-content:c
 <div class="panel"><h3>Diagnostic console</h3>
 <select id="scn"><option value="0">Rooftop unit, high head pressure alarm</option><option value="1">Photo: swollen capacitor on condenser fan</option><option value="2">BMS log: low superheat, icing suction line</option></select>
 <textarea id="q">Carrier 10-ton RTU, R-410A, trips on high pressure after 12 minutes. What is the cutout threshold and likely cause?</textarea>
-<div class="acts" style="display:flex;margin:0 0 10px"><button class="btn btn-ghost" id="mic" type="button">Voice input</button><button class="btn btn-ghost" id="sun" type="button">Sunlight mode</button></div>
+<div class="acts" style="display:flex;margin:0 0 10px"><button class="btn btn-ghost" id="mic" type="button">Voice input</button><button class="btn btn-ghost" id="sun" type="button">Sunlight mode</button><button class="btn btn-ghost" id="inst" type="button" style="display:none">Install app</button></div>
 <select id="prov"><option value="auto">Auto (free providers first)</option></select>
+<select id="lang"><option value="en">English</option><option value="te">తెలుగు (Telugu)</option><option value="hi">हिन्दी (Hindi)</option><option value="es">Español</option></select>
 <label class="note" style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="kb"> Search my ingested manuals, photos and calls (needs the backend)</label>
 <p class="note" style="margin:0 0 4px">Job-site photo (optional)</p><input type="file" id="img" accept="image/*" style="margin-bottom:10px;color:#9a9a9a;font-size:13px;width:100%">
 <p class="note" style="margin:0 0 4px">BMS CSV: suction_psig, suction_temp_f, discharge_psig, liquid_temp_f (optional)</p><input type="file" id="csv" accept=".csv,text/csv" style="margin-bottom:12px;color:#9a9a9a;font-size:13px;width:100%">
 <button class="btn btn-solid" id="run" style="height:42px">Run diagnosis</button>
 <div class="result" id="res"></div>
 <div class="acts" id="acts"><button class="btn btn-ghost" id="speak" type="button">Read aloud</button><button class="btn btn-ghost" id="dl" type="button">Download work order</button><button class="btn btn-ghost" id="prt" type="button">Print</button><button class="btn btn-ghost" id="good" type="button">Helpful</button><button class="btn btn-ghost" id="bad" type="button">Not helpful</button><span class="note" id="thx" style="margin:0"></span></div><div id="ev" style="margin-top:10px"></div>
+<details style="margin-top:14px;padding:10px 0"><summary class="note" style="cursor:pointer">Saved diagnoses (this device)</summary><div id="hist"></div><button class="btn btn-ghost" id="clr" type="button" style="margin-top:8px;height:32px">Clear history</button></details>
 <p class="note">Live: routed through /api/diagnose with automatic provider fallback. API keys stay on the server. Always verify numbers against the OEM manual.</p></div>
 <div class="panel"><h3>Agent execution trace</h3>
 <ul class="trace" id="tr">
@@ -287,11 +289,11 @@ Promise.all([f?shrink(f):null,c?c.text():null]).then(function(a){
 var img=a[0],csv=a[1],pre=csv?post('/api/bms',{rows:parseCsv(csv)}):Promise.resolve(null);
 return pre.then(function(b){
 var full=text+(b?'\n\nBMS analysis: '+b.summary:'');
-if(!navigator.onLine){queue({query:full,provider:prov.value,image:img});throw new Error('Offline. Query saved and will send when you reconnect.')}
-if($('kb').checked)return post('/api/rag/ask',{query:text,provider:prov.value,image:img,bms_rows:csv?parseCsv(csv):null});
-return post('/api/diagnose',{query:full,provider:prov.value,image:img});
+if(!navigator.onLine){queue({query:full,language:$('lang').value,provider:prov.value,image:img});throw new Error('Offline. Query saved and will send when you reconnect.')}
+if($('kb').checked)return post('/api/rag/ask',{query:text,language:$('lang').value,provider:prov.value,image:img,bms_rows:csv?parseCsv(csv):null});
+return post('/api/diagnose',{query:full,language:$('lang').value,provider:prov.value,image:img});
 });
-}).then(function(j){finish();LAST=j;after(j);show(j.answer+(j.citations&&j.citations.length?'\n\nSources: '+j.citations.join(' · '):'')+(j.unverified&&j.unverified.length?'\nUnverified numbers: '+j.unverified.join(', '):'')+'\n\n['+j.provider+(j.model?' · '+j.model:'')+' · '+j.ms+' ms'+(j.confidence!=null?' · confidence '+j.confidence:'')+']')})
+}).then(function(j){finish();LAST=j;after(j);saveHist(j);show(j.answer+(j.citations&&j.citations.length?'\n\nSources: '+j.citations.join(' · '):'')+(j.unverified&&j.unverified.length?'\nUnverified numbers: '+j.unverified.join(', '):'')+'\n\n['+j.provider+(j.model?' · '+j.model:'')+' · '+j.ms+' ms'+(j.confidence!=null?' · confidence '+j.confidence:'')+']')})
 .catch(function(e){steps(false);show('Error: '+e.message)})
 .then(function(){busy=false;run.textContent='Run diagnosis'});
 });
@@ -306,7 +308,7 @@ function after(j){acts.style.display='flex';$('thx').textContent='';ev.textConte
 if(j.cnn){var p=document.createElement('p');p.className='note';p.textContent='CNN: '+j.cnn.defect_class+' · confidence '+j.cnn.confidence+' · severity '+j.cnn.severity;ev.appendChild(p);
 if(j.cnn.heatmap_png_b64){var im=document.createElement('img');im.src='data:image/png;base64,'+j.cnn.heatmap_png_b64;im.alt='Grad-CAM heatmap';im.style.cssText='max-width:100%;border-radius:8px;margin:8px 0';ev.appendChild(im)}}
 (j.evidence||[]).forEach(function(e){var s=document.createElement('span');s.className='chip';s.textContent=e.cite;ev.appendChild(s);if(e.image_url)ev.appendChild(viewer(e));else if(e.audio_url)ev.appendChild(player(e))})}
-$('speak').addEventListener('click',function(){if('speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(res.textContent))}});
+$('speak').addEventListener('click',function(){if('speechSynthesis' in window){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(res.textContent);u.lang=LC[$('lang').value]||'en-US';speechSynthesis.speak(u)}});
 $('dl').addEventListener('click',function(){if(!LAST)return;
 var wo=LAST.workorder||{created:new Date().toISOString(),query:q.value,summary:LAST.answer,provider:LAST.provider,checklist:['Lockout-tagout applied and verified','Capacitors discharged','Refrigerant recovered per EPA 608','Readings recorded before and after repair']};
 var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(wo,null,2)],{type:'application/json'}));a.download='fieldnote-work-order.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1500)});
@@ -316,9 +318,16 @@ $('good').addEventListener('click',function(){fb(1)});$('bad').addEventListener(
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$('mic');
 if(!SR){mic.disabled=true;mic.textContent='Voice unsupported'}else{var rec=new SR();rec.lang='en-US';rec.interimResults=false;
 rec.onresult=function(e){q.value=(q.value+' '+e.results[0][0].transcript).trim()};rec.onend=function(){mic.textContent='Voice input'};
-mic.addEventListener('click',function(){mic.textContent='Listening…';try{rec.start()}catch(x){}})}
+mic.addEventListener('click',function(){mic.textContent='Listening…';rec.lang=LC[$('lang').value]||'en-US';try{rec.start()}catch(x){}})}
 try{if(localStorage.getItem('fn-sun')==='1')document.body.classList.add('sun')}catch(e){}
 $('sun').addEventListener('click',function(){var on=document.body.classList.toggle('sun');try{localStorage.setItem('fn-sun',on?'1':'0')}catch(e){}});
+var LC={en:'en-IN',te:'te-IN',hi:'hi-IN',es:'es-ES'};
+function hist(){try{return JSON.parse(localStorage.getItem('fn-hist')||'[]')}catch(e){return[]}}
+function saveHist(j){var h=hist();h.unshift({t:Date.now(),q:q.value,a:j.answer,p:j.provider||''});try{localStorage.setItem('fn-hist',JSON.stringify(h.slice(0,20)))}catch(e){}drawHist()}
+function drawHist(){var box=$('hist');box.textContent='';hist().forEach(function(it){var b=document.createElement('button');b.type='button';b.className='btn btn-ghost';b.style.cssText='display:block;width:100%;text-align:left;height:auto;padding:8px 12px;margin-top:6px;white-space:normal';b.textContent=new Date(it.t).toLocaleString()+' · '+it.q.slice(0,70);b.addEventListener('click',function(){q.value=it.q;show(it.a+'\n\n[saved '+it.p+']')});box.appendChild(b)});if(!box.firstChild)box.textContent='No saved diagnoses yet.'}
+$('clr').addEventListener('click',function(){try{localStorage.removeItem('fn-hist')}catch(e){}drawHist()});drawHist();
+var dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;$('inst').style.display='inline-flex'});
+$('inst').addEventListener('click',function(){if(dp){dp.prompt();dp=null;$('inst').style.display='none'}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
 })();
 </script>
