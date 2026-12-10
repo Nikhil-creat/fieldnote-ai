@@ -24,6 +24,9 @@ Backend auto-deploy: create a Hugging Face Space (Docker, blank), add a write to
 ## Optional: deploy to Cloudflare from GitHub Actions
 `deploy-cloudflare.yml` deploys `public/` and `functions/` with Wrangler. Create an API token (Cloudflare dashboard, My Profile, API Tokens, template "Edit Cloudflare Workers" or a custom token with Cloudflare Pages: Edit) and add GitHub secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Run it from the Actions tab, or set variable `CF_DEPLOY=1` to deploy on every push. API keys for the AI providers still go in Cloudflare Pages, Settings, Variables and Secrets. Skip this if you connected the repo in the Cloudflare dashboard.
 
+## Round 5 additions
+Safety-bypass guardrail (refuses requests to jumper or disable safety controls before any model is called, in both the Functions and the backend), follow-up question chips, and an offline superheat and subcooling calculator (`public/tools.js`, section "Quick tools"). The guardrail is a keyword rule, so treat it as a first line of defence, not a guarantee.
+
 ## Step A: keys (free where noted)
 Gemini (free): aistudio.google.com/apikey. Groq (free): console.groq.com/keys. Anthropic: console.anthropic.com (paid credits). One key is enough. Free-tier limits change.
 

@@ -15,7 +15,7 @@ NUM = re.compile(r"(\d+(?:\.\d+)?)\s?(?:psig|psi|°\s?F|degF|F\b|VAC|V\b|µF|uF|
 class State(TypedDict, total=False):
     query: str; provider: str; language: str; image: tuple; bms_rows: list
     meta: dict; cnn: dict; bms: dict; evidence: list; search_query: str
-    answer: str; confidence: float; unverified: list; retries: int; retry: bool
+    answer: str; followups: list; confidence: float; unverified: list; retries: int; retry: bool
     provider_used: str; model_used: str; citations: list; workorder: dict
     trace: Annotated[list, operator.add]
 
@@ -80,7 +80,10 @@ async def ground_agent(s):
     out = await llm.complete(prompt, imgs, s.get("provider", "auto"), system)
     m = re.search(r"CONFIDENCE:\s*([01](?:\.\d+)?)", out["text"], re.I)
     text = re.sub(r"\n?CONFIDENCE:.*$", "", out["text"], flags=re.I | re.M).strip()
-    return {"answer": text, "confidence": float(m.group(1)) if m else 0.5, "provider_used": out["provider"],
+    fm = re.search(r"\n?\s*FOLLOWUPS:\s*(.+)$", text, re.I | re.S)
+    followups = [x.strip() for x in fm.group(1).split("|") if x.strip()][:3] if fm else []
+    if fm: text = text[:fm.start()].strip()
+    return {"answer": text, "followups": followups, "confidence": float(m.group(1)) if m else 0.5, "provider_used": out["provider"],
             "model_used": out["model"], "citations": [cite(e) for e in ev], "trace": [f"ground: {out['provider']} {out['ms']}ms"]}
 
 async def reflect_agent(s):

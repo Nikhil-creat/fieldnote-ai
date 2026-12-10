@@ -6,7 +6,7 @@ from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, Histogram, generate_latest
 from pydantic import BaseModel, Field
-from . import agents, bms as bmsmod, ingestion, llm, schematic, security, store, telemetry, util
+from . import agents, bms as bmsmod, guard, ingestion, llm, schematic, security, store, telemetry, util
 from .config import S
 
 for d in (S.pages_dir, S.audio_dir, S.photos_dir, S.uploads_dir): d.mkdir(parents=True, exist_ok=True)
@@ -41,7 +41,7 @@ def _init(a):
 
 def _out(s, ms):
     return {"answer": s.get("answer", ""), "provider": s.get("provider_used"), "model": s.get("model_used"), "ms": ms,
-            "confidence": s.get("confidence"), "citations": s.get("citations", []), "unverified": s.get("unverified", []),
+            "confidence": s.get("confidence"), "citations": s.get("citations", []), "unverified": s.get("unverified", []), "followups": s.get("followups", []),
             "evidence": [agents.view(e) for e in s.get("evidence", [])], "cnn": s.get("cnn"), "bms": s.get("bms"),
             "workorder": s.get("workorder"), "trace": s.get("trace", [])}
 
@@ -59,6 +59,7 @@ def login(b: Login):
 
 @app.post("/api/ask", dependencies=[Depends(security.rate_limit)])
 async def ask(a: Ask, user=Depends(field)):
+    if guard.blocked(a.query): return guard.response()
     t = time.time()
     try: s = await GRAPH.ainvoke(_init(a))
     except RuntimeError as e: raise HTTPException(502, str(e))
@@ -69,6 +70,10 @@ async def ask(a: Ask, user=Depends(field)):
 
 @app.post("/api/ask/stream", dependencies=[Depends(security.rate_limit)])
 async def ask_stream(a: Ask, _=Depends(field)):
+    if guard.blocked(a.query):
+        async def blocked_gen():
+            yield f"data: {json.dumps({'done': True, 'result': guard.response()})}\n\n"
+        return StreamingResponse(blocked_gen(), media_type="text/event-stream")
     init = _init(a)
     async def gen():
         t, final = time.time(), dict(init)

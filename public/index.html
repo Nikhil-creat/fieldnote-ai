@@ -110,6 +110,7 @@ footer.foot a{display:block;margin-bottom:8px}footer.foot a:hover{color:#fff}
 body.sun .sub,body.sun .lede,body.sun .card p,body.sun .note,body.sun details p,body.sun th,body.sun td{color:#fff!important}
 body.sun .hero-photo{opacity:.2}body.sun .card,body.sun .panel{background:#000;border-color:#fff}body.sun #ev img{filter:contrast(1.5) brightness(1.1)}
 .acts{display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.acts .btn{height:34px;padding:0 12px;font-size:13px}
+input.num{width:100%;background:#0b0b0b;color:#fff;border:1px solid var(--border);border-radius:6px;padding:10px 12px;font:14px Inter,sans-serif}
 /* motion */
 .appear{animation-duration:1.05s;animation-fill-mode:both;animation-timing-function:cubic-bezier(.16,1,.3,1);animation-delay:var(--d,.08s)}
 .appear--scale{animation-name:in-scale}.appear--soft{animation-name:in-soft}.appear--mask{animation-name:in-mask}.appear--pop{animation-name:in-pop}.appear--btn{animation-name:in-btn}.appear--side{animation-name:in-side}.appear--stat{animation-name:in-stat}
@@ -211,6 +212,12 @@ nav a{width:100%;height:56px;font-size:19px;border-radius:10px;justify-content:c
 <li><span>1 Triage &amp; intent</span><span>–</span></li><li><span>2 CNN inspection &amp; nameplate OCR</span><span>–</span></li><li><span>3 BMS anomaly check</span><span>–</span></li><li><span>4 Late-fusion retrieval (k=20)</span><span>–</span></li><li><span>5 VLM visual grounding</span><span>–</span></li><li><span>6 Reflection &amp; safety</span><span>–</span></li><li><span>7 Work-order draft</span><span>–</span></li></ul></div>
 </div></section>
 
+<section class="s" id="tools"><span class="eyebrow">Quick tools</span><h2>Rooftop math that works <em>offline.</em></h2><p class="sub">Superheat, subcooling and saturation temperature for R-410A. No AI, no signal needed once the page has loaded.</p>
+<div class="panel" style="margin-top:30px;min-height:0"><div class="grid" style="grid-template-columns:repeat(2,1fr);margin-top:0">
+<input class="num" id="t-sp" type="number" inputmode="decimal" placeholder="Suction pressure (psig)"><input class="num" id="t-st" type="number" inputmode="decimal" placeholder="Suction line temp (F)">
+<input class="num" id="t-dp" type="number" inputmode="decimal" placeholder="Discharge pressure (psig)"><input class="num" id="t-lt" type="number" inputmode="decimal" placeholder="Liquid line temp (F)">
+<input class="num" id="t-pt" type="number" inputmode="decimal" placeholder="Pressure to convert (psig)"></div>
+<button class="btn btn-solid" id="tcalc" style="height:42px;margin-top:14px">Calculate</button><div class="result" id="tout" style="display:block"></div></div></section>
 <section class="s" id="benchmark">
 <span class="eyebrow">Ship gate</span>
 <h2>Proven on <em>visual-only</em> questions.</h2>
@@ -245,7 +252,7 @@ nav a{width:100%;height:56px;font-size:19px;border-radius:10px;justify-content:c
 
 <footer class="foot">
 <div><b>FieldNote.ai</b>Multimodal diagnostic intelligence for commercial HVAC.</div>
-<div><b>Product</b><a href="#benefits">Benefits</a><a href="#how-it-works">How it works</a><a href="/benchmark.html">Benchmark</a></div>
+<div><b>Product</b><a href="#benefits">Benefits</a><a href="#how-it-works">How it works</a><a href="/benchmark.html">Benchmark</a><a href="#tools">Quick tools</a></div>
 <div><b>Resources</b><a href="#faqs">FAQs</a><a href="#pricing">Pricing</a><a href="https://github.com/Nikhil-creat/fieldnote-ai#readme" target="_blank" rel="noopener">Docs</a><a href="/admin.html">Admin</a></div>
 <div><b>Legal</b><a href="https://github.com/Nikhil-creat" target="_blank" rel="noopener">GitHub</a><a href="https://in.linkedin.com/in/nikhil-chary-sriramoju-95041b38a" target="_blank" rel="noopener">LinkedIn</a><a href="#top">Security</a></div>
 </footer>
@@ -305,6 +312,7 @@ var c=document.createElement('div');c.className='note';c.style.cssText='padding:
 function player(e){var w=document.createElement('div');w.style.margin='10px 0';var c=document.createElement('div');c.className='note';c.textContent=e.cite;var a=document.createElement('audio');a.controls=true;a.preload='none';a.style.width='100%';a.src=mediaUrl(e.audio_url)+'#t='+Math.floor(e.t0||0);w.appendChild(c);w.appendChild(a);return w}
 var LAST=null,acts=$('acts'),ev=$('ev');
 function after(j){acts.style.display='flex';$('thx').textContent='';ev.textContent='';
+(j.followups||[]).forEach(function(f){var b=document.createElement('button');b.type='button';b.className='chip';b.style.cssText='cursor:pointer;color:#fff;font:inherit;font-size:12px;margin:2px';b.textContent=f;b.addEventListener('click',function(){q.value=f;q.focus()});ev.appendChild(b)});
 if(j.cnn){var p=document.createElement('p');p.className='note';p.textContent='CNN: '+j.cnn.defect_class+' · confidence '+j.cnn.confidence+' · severity '+j.cnn.severity;ev.appendChild(p);
 if(j.cnn.heatmap_png_b64){var im=document.createElement('img');im.src='data:image/png;base64,'+j.cnn.heatmap_png_b64;im.alt='Grad-CAM heatmap';im.style.cssText='max-width:100%;border-radius:8px;margin:8px 0';ev.appendChild(im)}}
 (j.evidence||[]).forEach(function(e){var s=document.createElement('span');s.className='chip';s.textContent=e.cite;ev.appendChild(s);if(e.image_url)ev.appendChild(viewer(e));else if(e.audio_url)ev.appendChild(player(e))})}
@@ -331,5 +339,6 @@ $('inst').addEventListener('click',function(){if(dp){dp.prompt();dp=null;$('inst
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
 })();
 </script>
+<script type="module" src="/tools.js"></script>
 </body>
 </html>
